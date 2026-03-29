@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Mô phỏng thuật toán sắp xếp nổi bọt</title>
+
+<style>
+body {
+  font-family: 'Segoe UI';
+  margin:0;
+  background:linear-gradient(135deg,#0f172a,#1e293b);
+  color:#fff;
+  text-align:center;
+}
+
+header { padding:20px; }
+
+.container {
+  max-width:900px;
+  margin:20px auto;
+  background:#111827;
+  padding:20px;
+  border-radius:15px;
+}
+
+input, button {
+  padding:10px;
+  margin:5px;
+  border-radius:8px;
+}
+
+button {
+  background:#3b82f6;
+  color:#fff;
+  border:none;
+}
+
+.array { display:flex; justify-content:center; margin-top:30px; }
+.cell { margin:5px; text-align:center; }
+
+.box {
+  width:55px;
+  height:55px;
+  line-height:55px;
+  border-radius:10px;
+  background:#374151;
+  font-weight:bold;
+}
+
+/* màu */
+.compareA { background:#f59e0b; }
+.compareB { background:#06b6d4; }
+.sorted { background:#16a34a; }
+
+/* label */
+.label {
+  font-size:12px;
+  margin-top:5px;
+  font-weight:bold;
+}
+
+.pass { font-size:22px; margin-top:10px; }
+
+.log { margin-top:15px; font-weight:bold; }
+
+.explain {
+  margin-top:10px;
+  padding:12px;
+  background:#1f2937;
+  border-radius:10px;
+  text-align:left;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>📘 Mô phỏng thuật toán sắp xếp nổi bọt</h1>
+</header>
+
+<div class="container">
+
+<input id="arrayInput" placeholder="Ví dụ: 5,1,4,2,8,9">
+<button onclick="start()">Bắt đầu</button>
+<button onclick="nextStep()">➡️ Bước tiếp theo</button>
+
+<div class="pass" id="pass"></div>
+<div class="array" id="array"></div>
+<div class="log" id="log"></div>
+<div class="explain" id="explain"></div>
+
+</div>
+
+<script>
+let arr = [];
+let i = 0;
+let j = 0;
+let pass = 1;
+let finished = false;
+let isAnimating = false;
+
+function render(a=-1, b=-1) {
+  const container = document.getElementById('array');
+  container.innerHTML = '';
+
+  arr.forEach((num, idx) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+
+    const box = document.createElement('div');
+    box.className = 'box';
+    box.innerText = num;
+
+    if (idx >= arr.length - i) box.classList.add('sorted');
+    if (idx === a) box.classList.add('compareA');
+    if (idx === b) box.classList.add('compareB');
+
+    // 🔥 chỉ hiển thị j, j+1
+    const label = document.createElement('div');
+    label.className = 'label';
+
+    let text = '';
+    if (idx === j) text = 'j';
+    if (idx === j+1) text = 'j+1';
+
+    label.innerText = text;
+
+    cell.appendChild(box);
+    cell.appendChild(label);
+    container.appendChild(cell);
+  });
+
+  document.getElementById('pass').innerText = `Bước ${pass}`;
+}
+
+function start() {
+  arr = document.getElementById('arrayInput').value
+    .split(',')
+    .map(x => parseInt(x.trim()))
+    .filter(x => !isNaN(x));
+
+  i = 0;
+  j = 0;
+  pass = 1;
+  finished = false;
+  isAnimating = false;
+
+  document.getElementById('log').innerText = 'Bắt đầu thuật toán';
+  document.getElementById('explain').innerText = '';
+
+  render();
+}
+
+async function nextStep() {
+
+  if (finished || isAnimating) return;
+
+  const log = document.getElementById('log');
+  const explain = document.getElementById('explain');
+
+  // kết thúc
+  if (i >= arr.length - 1) {
+
+    const container = document.getElementById('array');
+    container.innerHTML = '';
+
+    arr.forEach(num => {
+      const cell = document.createElement('div');
+      const box = document.createElement('div');
+      box.className = 'box sorted';
+      box.innerText = num;
+
+      cell.appendChild(box);
+      container.appendChild(cell);
+    });
+
+    log.innerText = '✔️ Kết thúc';
+    explain.innerText = 'Kết luận: Dãy đã được sắp xếp. Kết thúc thuật toán.';
+
+    finished = true;
+    return;
+  }
+
+  if (j < arr.length - i - 1) {
+
+    let a = arr[j];
+    let b = arr[j+1];
+
+    render(j, j+1);
+
+    if (a > b) {
+
+      isAnimating = true;
+      let idx = j;
+
+      const el1 = document.getElementById('array').children[idx].children[0];
+      const el2 = document.getElementById('array').children[idx+1].children[0];
+
+      const distance = el2.offsetLeft - el1.offsetLeft;
+
+      const anim1 = el1.animate([
+        { transform: 'translateX(0)' },
+        { transform: `translateX(${distance*1.15}px)` },
+        { transform: `translateX(${distance}px)` }
+      ], { duration: 500, easing: 'ease-out', fill:'forwards' });
+
+      const anim2 = el2.animate([
+        { transform: 'translateX(0)' },
+        { transform: `translateX(-${distance*1.15}px)` },
+        { transform: `translateX(-${distance}px)` }
+      ], { duration: 500, easing: 'ease-out', fill:'forwards' });
+
+      await Promise.all([anim1.finished, anim2.finished]);
+
+      [arr[idx], arr[idx+1]] = [b, a];
+
+      render();
+
+      log.innerText = `So sánh ${a} và ${b}`;
+      explain.innerText = `
+So sánh: ${a} > ${b}
+Kết quả: Đổi chỗ hai phần tử.
+`;
+
+      isAnimating = false;
+
+    } else {
+
+      log.innerText = `So sánh ${a} và ${b}`;
+      explain.innerText = `
+So sánh: ${a} ≤ ${b}
+Kết quả: Giữ nguyên thứ tự.
+`;
+    }
+
+    j++;
+    return;
+  }
+
+  j = 0;
+  i++;
+  pass++;
+
+  render();
+}
+</script>
+
+<!-- bản quyền -->
+<div style="position:fixed; top:30px; left:15px; font-size:14px; color:#fff; z-index:999;">
+© Mai Huệ
+</div>
+
+</body>
+</html>
